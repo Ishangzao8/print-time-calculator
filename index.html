@@ -128,11 +128,11 @@
       <p class="section-title">本次打印预计用时</p>
       <div class="fields">
         <div class="field">
-          <input id="hours" type="number" inputmode="numeric" min="0" max="999" placeholder="0" aria-label="小时">
+          <input id="hours" type="number" inputmode="numeric" autocomplete="off" min="0" max="999" placeholder="0" aria-label="小时">
           <span>小时</span>
         </div>
         <div class="field">
-          <input id="minutes" type="number" inputmode="numeric" min="0" max="999" placeholder="0" aria-label="分钟">
+          <input id="minutes" type="number" inputmode="numeric" autocomplete="off" min="0" max="999" placeholder="0" aria-label="分钟">
           <span>分钟</span>
         </div>
       </div>
@@ -228,6 +228,11 @@
 
   function warn(text) { $('hint').textContent = text; }
 
+  function resetInputs() {
+    $('hours').value = '';
+    $('minutes').value = '';
+  }
+
   function read() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -306,18 +311,21 @@
   });
 
   $('clearBtn').addEventListener('click', function () {
-    if (!window.confirm('确定清除当前打印记录吗？')) return;
+    if (!window.confirm('确定清除当前打印记录吗？此操作会同时删除浏览器里保存的记录和已填写的数字。')) return;
     remove();
     state = null;
     completedShown = false;
     warn('');
+    resetInputs();
     show('setup');
   });
 
   $('doneBtn').addEventListener('click', function () {
+    remove();
     state = null;
     completedShown = false;
     warn('');
+    resetInputs();
     show('setup');
   });
 
@@ -327,7 +335,14 @@
   });
   window.addEventListener('focus', tick);
   window.addEventListener('pageshow', tick);
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY) return; // 其他标签页开始/清除时同步
+    state = read();
+    completedShown = false;
+    tick();
+  });
 
+  resetInputs(); // 防止浏览器自动恢复上次填写的数字
   state = read();
   tick();
   setInterval(tick, 1000);
