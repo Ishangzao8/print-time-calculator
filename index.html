@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>打印时间计算器</title>
+<style>
+  :root{
+    --bg1:#eef2ff; --bg2:#f8fafc;
+    --ink:#1e293b; --muted:#64748b; --line:#e2e8f0;
+    --brand:#4f46e5; --brand2:#7c3aed;
+    --ok:#059669; --okbg:#ecfdf5;
+    --card:#ffffff; --shadow:0 10px 30px rgba(79,70,229,.12);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;min-height:100vh;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;justify-content:center;
+    padding:24px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  .app{width:100%;max-width:480px}
+  header{display:flex;align-items:center;gap:12px;margin:6px 2px 20px}
+  .logo{
+    width:44px;height:44px;border-radius:14px;flex:none;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));
+    display:grid;place-items:center;box-shadow:0 8px 18px rgba(79,70,229,.28);
+  }
+  .logo svg{width:24px;height:24px}
+  h1{font-size:20px;line-height:1.2;margin:0;letter-spacing:.3px}
+  header p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+  .card{
+    background:var(--card);border-radius:20px;padding:22px 20px;
+    box-shadow:var(--shadow);border:1px solid rgba(226,232,240,.9);
+  }
+  .section-title{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 12px;letter-spacing:.5px}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{position:relative}
+  .field input{
+    width:100%;font-size:30px;font-weight:700;color:var(--ink);
+    padding:16px 44px 14px 14px;border:1.5px solid var(--line);border-radius:14px;
+    background:#fbfcff;outline:none;transition:.18s;
+    font-variant-numeric:tabular-nums;
+  }
+  .field input:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(79,70,229,.10);background:#fff}
+  .field span{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none}
+  button{
+    font-family:inherit;cursor:pointer;border:none;transition:.18s;
+  }
+  .primary{
+    width:100%;margin-top:16px;padding:15px;border-radius:14px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+    font-size:16px;font-weight:700;letter-spacing:.5px;
+    box-shadow:0 8px 18px rgba(79,70,229,.25);
+  }
+  .primary:active{transform:translateY(1px);box-shadow:0 4px 10px rgba(79,70,229,.22)}
+  .hint{min-height:18px;margin:10px 2px 0;font-size:12.5px;color:#dc2626}
+  .divider{height:1px;background:var(--line);margin:20px 0}
+  .timer-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;flex:none;
+    font-size:12px;font-weight:600;
+    color:var(--brand);background:#eef2ff;padding:6px 10px;border-radius:999px;
+  }
+  #targetTime{text-align:right;line-height:1.35}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--brand);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.3;transform:scale(.8)}}
+  .digits{
+    font-size:clamp(40px,13vw,58px);font-weight:800;letter-spacing:1px;
+    font-variant-numeric:tabular-nums;line-height:1.15;margin:16px 0 4px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .digits small{font-size:.42em;font-weight:700;-webkit-text-fill-color:var(--muted);letter-spacing:0}
+  .sub{font-size:13px;color:var(--muted);margin:0}
+  .progress{height:9px;background:#eef2ff;border-radius:999px;overflow:hidden;margin:18px 0 6px}
+  .progress > i{
+    display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--brand),var(--brand2));
+    transition:width .6s linear;
+  }
+  .progress-labels{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+  .info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .info div{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .info b{display:block;font-size:15px;margin-top:4px;font-variant-numeric:tabular-nums}
+  .info span{font-size:11.5px;color:var(--muted)}
+  .ghost{
+    width:100%;margin-top:18px;padding:12px;border-radius:12px;
+    background:#f1f5f9;color:#475569;font-size:14px;font-weight:600;
+  }
+  .ghost:active{background:#e2e8f0}
+  .done{text-align:center;padding:10px 0 2px}
+  .done .check{
+    width:64px;height:64px;margin:0 auto 14px;border-radius:50%;
+    background:var(--okbg);display:grid;place-items:center;
+  }
+  .done .check svg{width:34px;height:34px}
+  .done h2{margin:0 0 6px;font-size:20px;color:var(--ok)}
+  .done p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .done .info{margin-top:18px;text-align:left}
+  footer{text-align:center;font-size:11.5px;color:#94a3b8;margin:16px 0 0;line-height:1.6}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+        <path d="M6 14h12v7H6zM17 12h.01"/>
+      </svg>
+    </div>
+    <div>
+      <h1>打印时间计算器</h1>
+      <p>设置时长，随时查看剩余打印时间</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <!-- 设置区 -->
+    <div id="setupView">
+      <p class="section-title">本次打印预计用时</p>
+      <div class="fields">
+        <div class="field">
+          <input id="hours" type="number" inputmode="numeric" min="0" max="999" placeholder="0" aria-label="小时">
+          <span>小时</span>
+        </div>
+        <div class="field">
+          <input id="minutes" type="number" inputmode="numeric" min="0" max="999" placeholder="0" aria-label="分钟">
+          <span>分钟</span>
+        </div>
+      </div>
+      <button class="primary" id="startBtn">开始计时</button>
+      <p class="hint" id="hint"></p>
+    </div>
+
+    <!-- 计时中 -->
+    <div id="runningView" class="hidden">
+      <div class="timer-head">
+        <span class="badge"><i class="dot"></i>打印中</span>
+        <span class="sub" id="targetTime"></span>
+      </div>
+      <div class="digits" id="digits">00<small>时</small> 00<small>分</small> 00<small>秒</small></div>
+      <p class="sub">剩余打印时间</p>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="progress-labels"><span id="elapsedLabel">已用 0 分钟</span><span id="totalLabel">共 0 分钟</span></div>
+      <div class="info">
+        <div><span>开始时间</span><b id="startTime">--:--</b></div>
+        <div><span>预计完成</span><b id="endTime">--:--</b></div>
+      </div>
+      <button class="ghost" id="clearBtn">清除记录</button>
+    </div>
+
+    <!-- 已完成 -->
+    <div id="doneView" class="hidden">
+      <div class="done">
+        <div class="check">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+        </div>
+        <h2>打印已完成</h2>
+        <p>记录已自动清除，重新填写即可开始下一次计时</p>
+        <div class="info">
+          <div><span>开始时间</span><b id="doneStart">--:--</b></div>
+          <div><span>完成时间</span><b id="doneEnd">--:--</b></div>
+        </div>
+        <button class="ghost" id="doneBtn">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>数据仅保存在本机浏览器 · 重新进入页面会自动更新剩余时间</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'print-time-calculator-v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var views = { setup: $('setupView'), running: $('runningView'), done: $('doneView') };
+  var state = null;          // 当前内存中的计时状态
+  var completedShown = false; // 本次访问是否已展示完成态
+
+  function show(name) {
+    Object.keys(views).forEach(function (k) {
+      views[k].classList.toggle('hidden', k !== name);
+    });
+  }
+
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  function clock(ms) {
+    var d = new Date(ms);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function mondayOf(date) {
+    var d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // 以周一为一周起点
+    return d;
+  }
+
+  function dayLabel(ms) {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var target = new Date(ms);
+    var day = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+    var diff = Math.round((day - today) / 86400000);
+    var wd = WEEK[target.getDay()];
+    if (diff === 0) return '今日 ' + wd;
+    if (diff === 1) return '明日 ' + wd;
+    if (diff === -1) return '昨日 ' + wd;
+    var weeks = Math.round((mondayOf(day) - mondayOf(today)) / (7 * 86400000));
+    if (weeks === 0) return wd;
+    if (weeks === 1) return '下' + wd;
+    if (weeks === 2) return '下下' + wd;
+    if (weeks === -1) return '上' + wd;
+    return weeks + '周后 ' + wd;
+  }
+
+  function fullTime(ms) { return dayLabel(ms) + ' ' + clock(ms); }
+
+  function warn(text) { $('hint').textContent = text; }
+
+  function read() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || typeof s.end !== 'number' || typeof s.start !== 'number') return null;
+      return s;
+    } catch (e) { return null; }
+  }
+
+  function write(s) {
+    try { localStorage.setItem(KEY, JSON.stringify(s)); }
+    catch (e) { /* 隐私模式下存储不可用，仍可在本次会话中使用 */ }
+  }
+
+  function remove() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  }
+
+  function fmt(n) { return String(n).padStart(2, '0'); }
+
+  function renderDone(s) {
+    $('doneStart').textContent = fullTime(s.start);
+    $('doneEnd').textContent = fullTime(s.end);
+    show('done');
+  }
+
+  function tick() {
+    if (!state) { show('setup'); return; }
+
+    var remain = state.end - Date.now();
+    if (remain <= 0) {
+      if (!completedShown) {
+        completedShown = true;
+        remove();                 // 打印完成：按要求自动清除保存的时长
+        renderDone(state);
+      }
+      return;
+    }
+
+    var totalSec = Math.ceil(remain / 1000);
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var sec = totalSec % 60;
+    $('digits').innerHTML = fmt(h) + '<small>时</small> ' + fmt(m) + '<small>分</small> ' + fmt(sec) + '<small>秒</small>';
+
+    var totalMin = state.minutes;
+    var usedMin = Math.max(0, Math.min(totalMin, Math.floor((Date.now() - state.start) / 60000)));
+    $('elapsedLabel').textContent = '已用 ' + usedMin + ' 分钟';
+    $('totalLabel').textContent = '共 ' + totalMin + ' 分钟';
+    $('bar').style.width = (totalMin ? (usedMin / totalMin * 100) : 0).toFixed(2) + '%';
+    $('startTime').textContent = fullTime(state.start);
+    $('endTime').textContent = fullTime(state.end);
+    $('targetTime').textContent = '预计 ' + fullTime(state.end) + ' 完成';
+    show('running');
+  }
+
+  $('startBtn').addEventListener('click', function () {
+    var h = parseInt($('hours').value, 10);
+    var m = parseInt($('minutes').value, 10);
+    h = isNaN(h) || h < 0 ? 0 : Math.min(h, 999);
+    m = isNaN(m) || m < 0 ? 0 : Math.min(m, 999);
+    var total = h * 60 + m;
+    if (total <= 0) {
+      warn('请填写打印时长（至少 1 分钟）');
+      return;
+    }
+    warn('');
+    var now = Date.now();
+    state = { start: now, end: now + total * 60000, minutes: total, hours: h, mins: m };
+    completedShown = false;
+    write(state);
+    $('hours').value = h;
+    $('minutes').value = m;
+    tick();
+  });
+
+  $('clearBtn').addEventListener('click', function () {
+    if (!window.confirm('确定清除当前打印记录吗？')) return;
+    remove();
+    state = null;
+    completedShown = false;
+    warn('');
+    show('setup');
+  });
+
+  $('doneBtn').addEventListener('click', function () {
+    state = null;
+    completedShown = false;
+    warn('');
+    show('setup');
+  });
+
+  // 每次进入 / 切回页面都重新按当前时间计算剩余时长
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) tick();
+  });
+  window.addEventListener('focus', tick);
+  window.addEventListener('pageshow', tick);
+
+  state = read();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
